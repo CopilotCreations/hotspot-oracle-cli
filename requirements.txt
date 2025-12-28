@@ -1,0 +1,15 @@
+# Development Dependencies
+# The core tool uses Python stdlib only, but these are useful for development
+
+# Testing
+pytest>=7.0.0
+pytest-cov>=4.0.0
+
+# Code Quality (optional)
+flake8>=6.0.0
+mypy>=1.0.0
+black>=23.0.0
+isort>=5.12.0
+
+# Documentation (optional)
+sphinx>=6.0.0
