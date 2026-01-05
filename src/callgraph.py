@@ -63,7 +63,12 @@ class FunctionNode:
         return self.is_public and len(self.called_by) == 0
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert to dictionary for JSON serialization.
+
+        Returns:
+            dict: A dictionary representation of the FunctionNode suitable
+                for JSON serialization.
+        """
         return {
             "name": self.name,
             "qualified_name": self.qualified_name,
@@ -92,11 +97,20 @@ class CallGraph:
     modules: Set[str] = field(default_factory=set)
 
     def add_function(self, func: FunctionNode) -> None:
-        """Add a function to the graph."""
+        """Add a function to the graph.
+
+        Args:
+            func: The FunctionNode to add to the call graph.
+        """
         self.functions[func.qualified_name] = func
 
     def add_edge(self, caller: str, callee: str) -> None:
-        """Add a call edge between two functions."""
+        """Add a call edge between two functions.
+
+        Args:
+            caller: Qualified name of the calling function.
+            callee: Qualified name of the called function.
+        """
         self.edges.append((caller, callee))
         if caller in self.functions:
             self.functions[caller].calls.add(callee)
@@ -170,7 +184,12 @@ class CallGraph:
         return min_depth + 1 if min_depth != float('inf') else 0
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert to dictionary for JSON serialization.
+
+        Returns:
+            dict: A dictionary representation of the CallGraph containing
+                functions, edges, and modules.
+        """
         return {
             "functions": {k: v.to_dict() for k, v in self.functions.items()},
             "edges": self.edges,
@@ -201,6 +220,12 @@ class CallGraphVisitor(ast.NodeVisitor):
     """AST visitor that builds a call graph."""
 
     def __init__(self, filename: str, module_name: str):
+        """Initialize the CallGraphVisitor.
+
+        Args:
+            filename: Path to the source file being analyzed.
+            module_name: The Python module name for the file.
+        """
         self.filename = filename
         self.module_name = module_name
         self.functions: Dict[str, FunctionNode] = {}
@@ -209,7 +234,15 @@ class CallGraphVisitor(ast.NodeVisitor):
         self.calls: List[Tuple[str, str, int]] = []  # (caller, callee, lineno)
 
     def _get_function_type(self, node: ast.FunctionDef, decorators: List[str]) -> FunctionType:
-        """Determine the type of function based on name and decorators."""
+        """Determine the type of function based on name and decorators.
+
+        Args:
+            node: The AST node representing the function definition.
+            decorators: List of decorator names applied to the function.
+
+        Returns:
+            FunctionType: The classification of the function type.
+        """
         if node.name.startswith('__') and node.name.endswith('__'):
             return FunctionType.DUNDER
         if 'staticmethod' in decorators:
@@ -223,7 +256,14 @@ class CallGraphVisitor(ast.NodeVisitor):
         return FunctionType.PUBLIC
 
     def _get_qualified_name(self, name: str) -> str:
-        """Get fully qualified name for a function."""
+        """Get fully qualified name for a function.
+
+        Args:
+            name: The simple function name.
+
+        Returns:
+            str: The fully qualified name including module and class context.
+        """
         parts = [self.module_name]
         if self.current_class:
             parts.append(self.current_class)
@@ -231,7 +271,14 @@ class CallGraphVisitor(ast.NodeVisitor):
         return '.'.join(parts)
 
     def _extract_decorators(self, node: ast.FunctionDef) -> List[str]:
-        """Extract decorator names from a function."""
+        """Extract decorator names from a function.
+
+        Args:
+            node: The AST node representing the function definition.
+
+        Returns:
+            List[str]: List of decorator names applied to the function.
+        """
         decorators = []
         for dec in node.decorator_list:
             if isinstance(dec, ast.Name):
@@ -246,11 +293,25 @@ class CallGraphVisitor(ast.NodeVisitor):
         return decorators
 
     def _get_docstring(self, node: ast.FunctionDef) -> Optional[str]:
-        """Extract docstring from a function."""
+        """Extract docstring from a function.
+
+        Args:
+            node: The AST node representing the function definition.
+
+        Returns:
+            Optional[str]: The docstring if present, None otherwise.
+        """
         return ast.get_docstring(node)
 
     def _check_for_io(self, node: ast.FunctionDef) -> bool:
-        """Check if the function contains I/O operations."""
+        """Check if the function contains I/O operations.
+
+        Args:
+            node: The AST node representing the function definition.
+
+        Returns:
+            bool: True if the function contains I/O operations, False otherwise.
+        """
         for child in ast.walk(node):
             if isinstance(child, ast.Call):
                 if isinstance(child.func, ast.Name):
@@ -269,14 +330,22 @@ class CallGraphVisitor(ast.NodeVisitor):
         return False
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        """Visit a class definition."""
+        """Visit a class definition.
+
+        Args:
+            node: The AST node representing the class definition.
+        """
         old_class = self.current_class
         self.current_class = node.name
         self.generic_visit(node)
         self.current_class = old_class
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        """Visit a function definition."""
+        """Visit a function definition.
+
+        Args:
+            node: The AST node representing the function definition.
+        """
         decorators = self._extract_decorators(node)
         func_type = self._get_function_type(node, decorators)
         qualified_name = self._get_qualified_name(node.name)
@@ -309,12 +378,20 @@ class CallGraphVisitor(ast.NodeVisitor):
             func_node.has_recursion = True
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-        """Visit an async function definition (treat same as regular function)."""
+        """Visit an async function definition (treat same as regular function).
+
+        Args:
+            node: The AST node representing the async function definition.
+        """
         # Convert to regular FunctionDef handling
         self.visit_FunctionDef(node)  # type: ignore
 
     def visit_Call(self, node: ast.Call) -> None:
-        """Visit a function call."""
+        """Visit a function call.
+
+        Args:
+            node: The AST node representing the function call.
+        """
         if self.current_function:
             callee_name = self._resolve_call_name(node)
             if callee_name:
@@ -325,7 +402,14 @@ class CallGraphVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
     def _resolve_call_name(self, node: ast.Call) -> Optional[str]:
-        """Resolve the name of a called function."""
+        """Resolve the name of a called function.
+
+        Args:
+            node: The AST node representing the function call.
+
+        Returns:
+            Optional[str]: The resolved function name, or None if unresolvable.
+        """
         if isinstance(node.func, ast.Name):
             return node.func.id
         elif isinstance(node.func, ast.Attribute):
@@ -373,7 +457,11 @@ class CallGraphBuilder:
         return self.graph
 
     def _find_python_files(self) -> List[Path]:
-        """Find all Python files in the repository."""
+        """Find all Python files in the repository.
+
+        Returns:
+            List[Path]: List of paths to Python files in the repository.
+        """
         python_files = []
         for root, dirs, files in os.walk(self.repo_path):
             # Skip common non-source directories
@@ -390,7 +478,14 @@ class CallGraphBuilder:
         return python_files
 
     def _get_module_name(self, filepath: Path) -> str:
-        """Convert file path to module name."""
+        """Convert file path to module name.
+
+        Args:
+            filepath: Path to the Python file.
+
+        Returns:
+            str: The Python module name derived from the file path.
+        """
         try:
             relative = filepath.relative_to(self.repo_path)
             parts = list(relative.parts)
@@ -403,7 +498,11 @@ class CallGraphBuilder:
             return filepath.stem
 
     def _process_file(self, filepath: Path) -> None:
-        """Process a single Python file."""
+        """Process a single Python file.
+
+        Args:
+            filepath: Path to the Python file to process.
+        """
         try:
             content = filepath.read_text(encoding='utf-8')
         except Exception:
@@ -428,7 +527,11 @@ class CallGraphBuilder:
             self.graph.add_function(func)
 
     def _resolve_edges(self) -> None:
-        """Resolve call edges between functions."""
+        """Resolve call edges between functions.
+
+        Builds a lookup table of function names and resolves call references
+        to their fully qualified names, preferring same-module matches.
+        """
         # Build a lookup table for function names
         name_to_qualified: Dict[str, List[str]] = {}
         for qualified_name, func in self.graph.functions.items():

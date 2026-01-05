@@ -23,19 +23,33 @@ class TestEndToEndAnalysis(unittest.TestCase):
     """End-to-end integration tests."""
 
     def setUp(self):
-        """Set up test fixtures with a sample project."""
+        """Set up test fixtures with a sample project.
+
+        Creates a temporary directory and populates it with a sample
+        Python project structure for integration testing.
+        """
         self.temp_dir = tempfile.mkdtemp()
         
         # Create a sample Python project
         self._create_sample_project()
 
     def tearDown(self):
-        """Clean up temporary directory."""
+        """Clean up temporary directory.
+
+        Removes the temporary directory and all its contents created
+        during setUp.
+        """
         import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def _create_sample_project(self):
-        """Create a sample Python project for testing."""
+        """Create a sample Python project for testing.
+
+        Creates a complete Python project structure including:
+            - main.py: Main module with entry point and data processing functions.
+            - utils.py: Utility module with helper functions and a Calculator class.
+            - tests/: Test directory with sample test files.
+        """
         # Create main module
         main_py = Path(self.temp_dir) / "main.py"
         main_py.write_text('''
@@ -113,7 +127,11 @@ def test_transform():
 ''')
 
     def test_build_call_graph_integration(self):
-        """Test building call graph for sample project."""
+        """Test building call graph for sample project.
+
+        Verifies that the call graph builder correctly identifies all
+        functions from both main.py and utils.py modules.
+        """
         call_graph = build_call_graph(self.temp_dir)
         
         # Should find functions from both modules
@@ -126,7 +144,11 @@ def test_transform():
         self.assertIn("add", func_names)
 
     def test_call_graph_edges_integration(self):
-        """Test that call graph edges are built correctly."""
+        """Test that call graph edges are built correctly.
+
+        Verifies that function call relationships are properly detected,
+        specifically that main() is identified as calling process_data().
+        """
         call_graph = build_call_graph(self.temp_dir)
         
         # Find the main function
@@ -141,7 +163,11 @@ def test_transform():
         self.assertTrue(any("process_data" in call for call in main_func.calls))
 
     def test_profile_code_integration(self):
-        """Test profiling code directly."""
+        """Test profiling code directly.
+
+        Verifies that the ProfilerRunner can profile code snippets directly
+        and captures function call statistics including call counts.
+        """
         runner = ProfilerRunner(self.temp_dir)
         
         code = """
@@ -168,7 +194,11 @@ for i in range(10):
         self.assertTrue(factorial_found)
 
     def test_full_pipeline_with_direct_profiling(self):
-        """Test the full analysis pipeline with direct code profiling."""
+        """Test the full analysis pipeline with direct code profiling.
+
+        Exercises the complete workflow: call graph building, code profiling,
+        hotspot computation, and JSON report generation.
+        """
         # Build call graph
         call_graph = build_call_graph(self.temp_dir)
         
@@ -205,7 +235,12 @@ for _ in range(100):
         self.assertIn("summary", data)
 
     def test_json_output_structure(self):
-        """Test the structure of JSON output."""
+        """Test the structure of JSON output.
+
+        Verifies that the JSON report contains all required sections
+        including summary, hotspots, weights_used, call_graph, and
+        raw_profiler_stats with expected fields.
+        """
         call_graph = build_call_graph(self.temp_dir)
         
         runner = ProfilerRunner(self.temp_dir)
@@ -239,7 +274,11 @@ for _ in range(100):
         self.assertIn("hotspots_count", summary)
 
     def test_console_output_structure(self):
-        """Test the structure of console output."""
+        """Test the structure of console output.
+
+        Verifies that the console report contains expected section headers
+        including the analysis title and summary section.
+        """
         call_graph = build_call_graph(self.temp_dir)
         
         runner = ProfilerRunner(self.temp_dir)
@@ -257,7 +296,11 @@ for _ in range(100):
         self.assertIn("SUMMARY", report)
 
     def test_analysis_determinism(self):
-        """Test that analysis produces deterministic results."""
+        """Test that analysis produces deterministic results.
+
+        Verifies that running the call graph builder multiple times on
+        the same codebase produces identical results.
+        """
         call_graph1 = build_call_graph(self.temp_dir)
         call_graph2 = build_call_graph(self.temp_dir)
         
@@ -274,16 +317,26 @@ class TestErrorHandling(unittest.TestCase):
     """Tests for error handling."""
 
     def setUp(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Creates a temporary directory for error handling test scenarios.
+        """
         self.temp_dir = tempfile.mkdtemp()
 
     def tearDown(self):
-        """Clean up temporary directory."""
+        """Clean up temporary directory.
+
+        Removes the temporary directory and all its contents.
+        """
         import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_invalid_python_file(self):
-        """Test handling of invalid Python files."""
+        """Test handling of invalid Python files.
+
+        Verifies that files with syntax errors are gracefully skipped
+        without raising exceptions during call graph building.
+        """
         invalid_file = Path(self.temp_dir) / "invalid.py"
         invalid_file.write_text("def broken syntax")
         
@@ -294,14 +347,22 @@ class TestErrorHandling(unittest.TestCase):
         self.assertEqual(len(call_graph.functions), 0)
 
     def test_empty_repository(self):
-        """Test handling of empty repository."""
+        """Test handling of empty repository.
+
+        Verifies that an empty directory produces an empty call graph
+        without errors.
+        """
         call_graph = build_call_graph(self.temp_dir)
         
         self.assertEqual(len(call_graph.functions), 0)
         self.assertEqual(len(call_graph.edges), 0)
 
     def test_profiling_error_handling(self):
-        """Test handling of profiling errors."""
+        """Test handling of profiling errors.
+
+        Verifies that code raising exceptions during profiling is handled
+        gracefully with appropriate error information.
+        """
         runner = ProfilerRunner(self.temp_dir)
         
         # Code that raises an error
@@ -315,16 +376,30 @@ class TestModuleInteraction(unittest.TestCase):
     """Tests for interactions between modules."""
 
     def setUp(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Creates a temporary directory for module interaction test scenarios.
+        """
         self.temp_dir = tempfile.mkdtemp()
 
     def tearDown(self):
-        """Clean up temporary directory."""
+        """Clean up temporary directory.
+
+        Removes the temporary directory and all its contents.
+        """
         import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_profiler_callgraph_integration(self):
-        """Test that profiler stats can be matched to call graph."""
+        """Test that profiler stats can be matched to call graph.
+
+        Verifies that profiler output can be successfully combined with
+        call graph data to compute hotspots.
+
+        Note:
+            This test may be skipped when run with coverage due to
+            profiler conflicts.
+        """
         # Create a simple module
         module_file = Path(self.temp_dir) / "module.py"
         module_file.write_text('''
@@ -361,7 +436,11 @@ public_function()
         self.assertIsNotNone(scoring_result)
 
     def test_scorer_reporter_integration(self):
-        """Test that scorer output works with reporter."""
+        """Test that scorer output works with reporter.
+
+        Verifies that ScoringResult objects are correctly processed by
+        the report generator for both console and JSON output formats.
+        """
         from src.scorer import ScoringResult, ScoringWeights
         
         # Create empty scoring result

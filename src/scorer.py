@@ -37,7 +37,11 @@ class ScoringWeights:
     recursion_penalty: float = 0.8
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert scoring weights to dictionary for JSON serialization.
+
+        Returns:
+            dict: Dictionary containing all weight values with their names as keys.
+        """
         return {
             "cumtime_weight": self.cumtime_weight,
             "call_count_weight": self.call_count_weight,
@@ -72,7 +76,11 @@ class MetricBreakdown:
     io_contribution: float = 0.0
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert metric breakdown to dictionary for JSON serialization.
+
+        Returns:
+            dict: Dictionary containing all metrics and their weighted contributions.
+        """
         return {
             "cumtime": self.cumtime,
             "tottime": self.tottime,
@@ -109,7 +117,12 @@ class Hotspot:
     why_it_matters: str
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert hotspot to dictionary for JSON serialization.
+
+        Returns:
+            dict: Dictionary containing hotspot details including function info,
+                impact score, metrics, and optimization suggestions.
+        """
         return {
             "function_name": self.function_name,
             "qualified_name": self.qualified_name,
@@ -200,7 +213,18 @@ class ImpactScorer:
         func_stats: FunctionStats,
         call_graph: CallGraph
     ) -> Optional[FunctionNode]:
-        """Find a matching function in the call graph."""
+        """Find a matching function in the call graph.
+
+        Attempts to match by function name and line number first, then falls back
+        to matching by name and filename.
+
+        Args:
+            func_stats: Profiling statistics for the function to match.
+            call_graph: Static call graph to search in.
+
+        Returns:
+            Optional[FunctionNode]: The matching function node if found, None otherwise.
+        """
         # Try to match by function name and line number
         for qualified_name, func_node in call_graph.functions.items():
             if (func_node.name == func_stats.function_name and
@@ -219,7 +243,20 @@ class ImpactScorer:
         graph_func: Optional[FunctionNode],
         call_graph: CallGraph
     ) -> MetricBreakdown:
-        """Compute all metrics for a function."""
+        """Compute all metrics for a function.
+
+        Combines profiling statistics with call graph information to produce
+        a complete metric breakdown.
+
+        Args:
+            func_stats: Profiling statistics for the function.
+            graph_func: Matching function node from call graph, if found.
+            call_graph: Static call graph for computing depth metrics.
+
+        Returns:
+            MetricBreakdown: Complete metrics including timing, call counts,
+                fan-in/out, depth, and flags for I/O and recursion.
+        """
         metrics = MetricBreakdown(
             cumtime=func_stats.cumtime,
             tottime=func_stats.tottime,
@@ -238,12 +275,17 @@ class ImpactScorer:
         return metrics
 
     def _compute_impact_score(self, metrics: MetricBreakdown) -> float:
-        """
-        Compute the impact score using the formula:
-        
-        impact = cumulative_time × call_count × fan_out × call_depth_weight × public_surface_weight
-        
-        With modifications for I/O and recursion.
+        """Compute the impact score using weighted metrics.
+
+        The formula combines cumulative time, call count (logarithmic), fan-out,
+        call depth, public surface visibility, I/O presence, and recursion factors.
+
+        Args:
+            metrics: Metric breakdown for the function. This object is also
+                updated with individual contribution values.
+
+        Returns:
+            float: The computed impact score combining all weighted factors.
         """
         # Base score from cumulative time
         base_score = metrics.cumtime * self.weights.cumtime_weight
@@ -294,7 +336,20 @@ class ImpactScorer:
         func_stats: FunctionStats,
         graph_func: Optional[FunctionNode]
     ) -> Tuple[OptimizationCategory, str]:
-        """Suggest an optimization based on metrics."""
+        """Suggest an optimization based on metrics.
+
+        Analyzes the metrics to determine the most appropriate optimization
+        category and provides a human-readable suggestion.
+
+        Args:
+            metrics: Metric breakdown for the function.
+            func_stats: Profiling statistics for the function.
+            graph_func: Matching function node from call graph, if found.
+
+        Returns:
+            Tuple[OptimizationCategory, str]: A tuple containing the optimization
+                category and a descriptive suggestion string.
+        """
         
         # High I/O indication
         if metrics.has_io:
@@ -350,7 +405,18 @@ class ImpactScorer:
         )
 
     def _explain_impact(self, metrics: MetricBreakdown, impact_score: float) -> str:
-        """Generate a human-readable explanation of why this hotspot matters."""
+        """Generate a human-readable explanation of why this hotspot matters.
+
+        Creates a descriptive string explaining the key factors that make this
+        function a performance hotspot.
+
+        Args:
+            metrics: Metric breakdown for the function.
+            impact_score: The computed impact score for context.
+
+        Returns:
+            str: A human-readable explanation of the hotspot's significance.
+        """
         parts = []
 
         if metrics.cumtime > 0.1:
@@ -383,7 +449,11 @@ class ScoringResult:
     total_profiled_time: float
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert scoring result to dictionary for JSON serialization.
+
+        Returns:
+            dict: Dictionary containing hotspots, weights used, and summary statistics.
+        """
         return {
             "hotspots": [h.to_dict() for h in self.hotspots],
             "weights_used": self.weights_used.to_dict(),

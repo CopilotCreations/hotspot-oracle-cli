@@ -24,7 +24,11 @@ class TestFunctionStats(unittest.TestCase):
     """Tests for FunctionStats dataclass."""
 
     def test_full_name_property(self):
-        """Test that full_name generates correct qualified name."""
+        """Test that full_name generates correct qualified name.
+
+        Verifies that the full_name property returns the expected format
+        of 'filename:lineno:function_name'.
+        """
         stats = FunctionStats(
             filename="test.py",
             lineno=10,
@@ -36,7 +40,11 @@ class TestFunctionStats(unittest.TestCase):
         self.assertEqual(stats.full_name, "test.py:10:test_func")
 
     def test_to_dict(self):
-        """Test conversion to dictionary."""
+        """Test conversion to dictionary.
+
+        Verifies that to_dict returns a dictionary containing all
+        FunctionStats fields with their correct values.
+        """
         stats = FunctionStats(
             filename="test.py",
             lineno=10,
@@ -63,7 +71,11 @@ class TestProfilingResult(unittest.TestCase):
     """Tests for ProfilingResult dataclass."""
 
     def test_success_result(self):
-        """Test successful profiling result."""
+        """Test successful profiling result.
+
+        Verifies that a successful ProfilingResult has success=True,
+        no error message, and contains the expected stats.
+        """
         result = ProfilingResult(
             success=True,
             stats={"test": FunctionStats(
@@ -81,7 +93,11 @@ class TestProfilingResult(unittest.TestCase):
         self.assertEqual(len(result.stats), 1)
 
     def test_failure_result(self):
-        """Test failed profiling result."""
+        """Test failed profiling result.
+
+        Verifies that a failed ProfilingResult has success=False,
+        an error message, and empty stats.
+        """
         result = ProfilingResult(
             success=False,
             error_message="Test error",
@@ -91,7 +107,11 @@ class TestProfilingResult(unittest.TestCase):
         self.assertEqual(len(result.stats), 0)
 
     def test_to_dict(self):
-        """Test conversion to dictionary."""
+        """Test conversion to dictionary.
+
+        Verifies that to_dict returns a dictionary with all ProfilingResult
+        fields including success status, total_time, and error_message.
+        """
         result = ProfilingResult(
             success=True,
             total_time=1.5,
@@ -107,49 +127,84 @@ class TestProfilerRunner(unittest.TestCase):
     """Tests for ProfilerRunner class."""
 
     def setUp(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Creates a temporary directory and initializes a ProfilerRunner
+        instance for use in tests.
+        """
         self.temp_dir = tempfile.mkdtemp()
         self.runner = ProfilerRunner(self.temp_dir)
 
     def tearDown(self):
-        """Clean up temporary directory."""
+        """Clean up temporary directory.
+
+        Removes the temporary directory created during setUp.
+        """
         import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_detect_test_runner_pytest_ini(self):
-        """Test detection of pytest via pytest.ini."""
+        """Test detection of pytest via pytest.ini.
+
+        Verifies that detect_test_runner returns 'pytest' when a
+        pytest.ini file is present in the project directory.
+        """
         pytest_ini = Path(self.temp_dir) / "pytest.ini"
         pytest_ini.write_text("[pytest]\n")
         
         self.assertEqual(self.runner.detect_test_runner(), "pytest")
 
     def test_detect_test_runner_tests_dir(self):
-        """Test detection of pytest via tests directory."""
+        """Test detection of pytest via tests directory.
+
+        Verifies that detect_test_runner returns 'pytest' when a
+        'tests' directory is present in the project.
+        """
         tests_dir = Path(self.temp_dir) / "tests"
         tests_dir.mkdir()
         
         self.assertEqual(self.runner.detect_test_runner(), "pytest")
 
     def test_detect_test_runner_pyproject_toml(self):
-        """Test detection of pytest via pyproject.toml."""
+        """Test detection of pytest via pyproject.toml.
+
+        Verifies that detect_test_runner returns 'pytest' when
+        pyproject.toml contains pytest configuration.
+        """
         pyproject = Path(self.temp_dir) / "pyproject.toml"
         pyproject.write_text("[tool.pytest.ini_options]\n")
         
         self.assertEqual(self.runner.detect_test_runner(), "pytest")
 
     def test_detect_test_runner_setup_cfg(self):
-        """Test detection of pytest via setup.cfg."""
+        """Test detection of pytest via setup.cfg.
+
+        Verifies that detect_test_runner returns 'pytest' when
+        setup.cfg contains pytest configuration.
+        """
         setup_cfg = Path(self.temp_dir) / "setup.cfg"
         setup_cfg.write_text("[tool:pytest]\n")
         
         self.assertEqual(self.runner.detect_test_runner(), "pytest")
 
     def test_detect_test_runner_none(self):
-        """Test when no test runner is detected."""
+        """Test when no test runner is detected.
+
+        Verifies that detect_test_runner returns None when no
+        test runner configuration files are present.
+        """
         self.assertIsNone(self.runner.detect_test_runner())
 
     def test_profile_code_directly_success(self):
-        """Test direct code profiling."""
+        """Test direct code profiling.
+
+        Verifies that profile_code_directly successfully profiles
+        a simple recursive function and returns stats.
+
+        Note:
+            This test may be skipped when run with coverage due to
+            profiler conflicts.
+        """
         code = """
 def factorial(n):
     if n <= 1:
@@ -167,7 +222,15 @@ result = factorial(10)
         self.assertGreater(len(result.stats), 0)
 
     def test_profile_code_directly_with_globals(self):
-        """Test direct code profiling with globals."""
+        """Test direct code profiling with globals.
+
+        Verifies that profile_code_directly can use a provided globals
+        dictionary to access external functions during profiling.
+
+        Note:
+            This test may be skipped when run with coverage due to
+            profiler conflicts.
+        """
         code = "result = add(1, 2)"
         globals_dict = {"add": lambda x, y: x + y}
         
@@ -178,7 +241,11 @@ result = factorial(10)
             self.skipTest(f"Profiler conflict (likely coverage): {result.error_message}")
 
     def test_profile_code_directly_error(self):
-        """Test direct code profiling with syntax error."""
+        """Test direct code profiling with syntax error.
+
+        Verifies that profile_code_directly returns a failed result
+        with an error message when the code contains syntax errors.
+        """
         code = "def invalid syntax"
         
         result = self.runner.profile_code_directly(code)
@@ -187,7 +254,15 @@ result = factorial(10)
         self.assertIsNotNone(result.error_message)
 
     def test_profile_code_with_multiple_functions(self):
-        """Test profiling code with multiple functions."""
+        """Test profiling code with multiple functions.
+
+        Verifies that profile_code_directly captures stats for all
+        functions in the profiled code, including nested function calls.
+
+        Note:
+            This test may be skipped when run with coverage due to
+            profiler conflicts.
+        """
         code = """
 def helper(x):
     return x * 2
@@ -215,23 +290,37 @@ class TestRunProfiler(unittest.TestCase):
     """Tests for run_profiler function."""
 
     def setUp(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Creates a temporary directory for use in tests.
+        """
         self.temp_dir = tempfile.mkdtemp()
 
     def tearDown(self):
-        """Clean up temporary directory."""
+        """Clean up temporary directory.
+
+        Removes the temporary directory created during setUp.
+        """
         import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_run_profiler_no_entrypoint_no_tests(self):
-        """Test run_profiler with no entrypoint and no tests."""
+        """Test run_profiler with no entrypoint and no tests.
+
+        Verifies that run_profiler returns a failed result with an
+        appropriate error message when no entrypoint is provided.
+        """
         result = run_profiler(self.temp_dir)
         
         self.assertFalse(result.success)
         self.assertIn("No entrypoint", result.error_message)
 
     def test_run_profiler_with_tests_but_no_runner(self):
-        """Test run_profiler with run_tests but no test runner."""
+        """Test run_profiler with run_tests but no test runner.
+
+        Verifies that run_profiler returns a failed result when
+        run_tests=True but no test runner is detected.
+        """
         result = run_profiler(self.temp_dir, run_tests=True)
         
         self.assertFalse(result.success)
@@ -239,7 +328,14 @@ class TestRunProfiler(unittest.TestCase):
 
     @patch('src.profiler_runner.ProfilerRunner._run_profiled_command')
     def test_run_profiler_with_entrypoint(self, mock_run):
-        """Test run_profiler with entrypoint."""
+        """Test run_profiler with entrypoint.
+
+        Verifies that run_profiler correctly calls the profiled command
+        when a valid entrypoint script is provided.
+
+        Args:
+            mock_run: Mock for the _run_profiled_command method.
+        """
         mock_run.return_value = ProfilingResult(success=True)
         
         entrypoint = Path(self.temp_dir) / "script.py"
@@ -254,17 +350,32 @@ class TestParseStats(unittest.TestCase):
     """Tests for stats parsing functionality."""
 
     def setUp(self):
-        """Set up test fixtures."""
+        """Set up test fixtures.
+
+        Creates a temporary directory and initializes a ProfilerRunner
+        instance for use in tests.
+        """
         self.temp_dir = tempfile.mkdtemp()
         self.runner = ProfilerRunner(self.temp_dir)
 
     def tearDown(self):
-        """Clean up."""
+        """Clean up temporary directory.
+
+        Removes the temporary directory created during setUp.
+        """
         import shutil
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_parse_stats_builds_callee_map(self):
-        """Test that callees are built from callers."""
+        """Test that callees are built from callers.
+
+        Verifies that the profiler correctly builds callee relationships
+        by analyzing caller information from the profiling stats.
+
+        Note:
+            This test may be skipped when run with coverage due to
+            profiler conflicts.
+        """
         code = """
 def a():
     b()
@@ -286,7 +397,15 @@ a()
                 break
 
     def test_parse_stats_handles_recursive_calls(self):
-        """Test parsing handles recursive functions."""
+        """Test parsing handles recursive functions.
+
+        Verifies that the profiler correctly captures stats for
+        recursive functions including the total number of calls.
+
+        Note:
+            This test may be skipped when run with coverage due to
+            profiler conflicts.
+        """
         code = """
 def fib(n):
     if n <= 1:

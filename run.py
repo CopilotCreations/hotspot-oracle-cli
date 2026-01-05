@@ -27,7 +27,23 @@ from src.reporter import generate_report
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command line arguments."""
+    """Parse command line arguments.
+
+    Configures and parses CLI arguments for the performance hotspot analyzer,
+    including options for profiling mode, output format, and filtering.
+
+    Returns:
+        argparse.Namespace: Parsed command line arguments containing:
+            - repo_path: Path to the repository to analyze
+            - run_tests: Whether to run tests as the profiling workload
+            - entrypoint: Specific script to run for profiling
+            - top: Number of top hotspots to display
+            - json_output: Whether to output in JSON format
+            - include_call_graph: Include call graph edges in output
+            - include_raw_stats: Include raw profiler statistics
+            - no_color: Disable colored output
+            - skip_profiling: Skip profiling and use static analysis only
+    """
     parser = argparse.ArgumentParser(
         prog="perf_hotspots",
         description="""
@@ -121,7 +137,17 @@ Output:
 
 
 def validate_repo_path(repo_path: str) -> Path:
-    """Validate that the repository path exists."""
+    """Validate that the repository path exists and is a directory.
+
+    Args:
+        repo_path: Path to the repository to validate.
+
+    Returns:
+        Path: Resolved absolute path to the repository.
+
+    Raises:
+        SystemExit: If the path does not exist or is not a directory.
+    """
     path = Path(repo_path).resolve()
     if not path.exists():
         print(f"Error: Repository path does not exist: {path}", file=sys.stderr)
@@ -133,7 +159,18 @@ def validate_repo_path(repo_path: str) -> Path:
 
 
 def main() -> int:
-    """Main entry point."""
+    """Main entry point for the performance hotspot analyzer.
+
+    Orchestrates the full analysis pipeline:
+        1. Validates the repository path
+        2. Builds a static call graph from the codebase
+        3. Runs profiling (unless skipped) to collect runtime statistics
+        4. Computes impact scores combining static and dynamic analysis
+        5. Generates and outputs the hotspot report
+
+    Returns:
+        int: Exit code (0 for success).
+    """
     args = parse_args()
 
     # Validate repository path

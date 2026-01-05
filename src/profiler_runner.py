@@ -31,11 +31,19 @@ class FunctionStats:
 
     @property
     def full_name(self) -> str:
-        """Return fully qualified function name."""
+        """Return fully qualified function name.
+
+        Returns:
+            A string in the format 'filename:lineno:function_name'.
+        """
         return f"{self.filename}:{self.lineno}:{self.function_name}"
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert to dictionary for JSON serialization.
+
+        Returns:
+            A dictionary containing all function statistics fields.
+        """
         return {
             "filename": self.filename,
             "lineno": self.lineno,
@@ -58,7 +66,11 @@ class ProfilingResult:
     pstats_obj: Optional[pstats.Stats] = None
 
     def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
+        """Convert to dictionary for JSON serialization.
+
+        Returns:
+            A dictionary containing profiling result fields with nested stats.
+        """
         return {
             "success": self.success,
             "stats": {k: v.to_dict() for k, v in self.stats.items()},

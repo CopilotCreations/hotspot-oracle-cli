@@ -53,13 +53,29 @@ class Reporter:
         self._colors_enabled = self.config.color_enabled and sys.stdout.isatty()
 
     def _color(self, text: str, color: str) -> str:
-        """Apply color to text if colors are enabled."""
+        """Apply color to text if colors are enabled.
+
+        Args:
+            text: The text to colorize.
+            color: ANSI color code to apply.
+
+        Returns:
+            The colorized text if colors are enabled, otherwise the original text.
+        """
         if self._colors_enabled:
             return f"{color}{text}{ConsoleColors.RESET}"
         return text
 
     def _truncate(self, text: str, max_length: int) -> str:
-        """Truncate text to max length with ellipsis."""
+        """Truncate text to max length with ellipsis.
+
+        Args:
+            text: The text to truncate.
+            max_length: Maximum allowed length including ellipsis.
+
+        Returns:
+            The original text if within limit, otherwise truncated with '...' suffix.
+        """
         if len(text) <= max_length:
             return text
         return text[:max_length - 3] + "..."
@@ -95,7 +111,17 @@ class Reporter:
         profiling_result: Optional[ProfilingResult] = None,
         output: Optional[TextIO] = None
     ) -> str:
-        """Generate console report."""
+        """Generate console report with colored table output.
+
+        Args:
+            result: The scoring result containing hotspots to display.
+            call_graph: Optional call graph (not used in console output).
+            profiling_result: Optional profiling result (not used in console output).
+            output: Optional output stream to write to. Defaults to stdout.
+
+        Returns:
+            The formatted console report as a string.
+        """
         lines: List[str] = []
 
         # Header
@@ -195,7 +221,17 @@ class Reporter:
         profiling_result: Optional[ProfilingResult] = None,
         output: Optional[TextIO] = None
     ) -> str:
-        """Generate JSON report."""
+        """Generate JSON report with structured data.
+
+        Args:
+            result: The scoring result containing hotspots to serialize.
+            call_graph: Optional call graph to include if show_call_graph is enabled.
+            profiling_result: Optional profiling result to include if show_raw_stats is enabled.
+            output: Optional output stream to write to. Defaults to stdout.
+
+        Returns:
+            The formatted JSON report as a string.
+        """
         report_data = {
             "summary": {
                 "total_functions_analyzed": result.total_functions_analyzed,
